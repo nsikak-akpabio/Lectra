@@ -1,0 +1,277 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLecturerProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 30 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 100 &&
+             data.institution is string && data.institution.size() >= 1 && data.institution.size() <= 120 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourse(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 20 &&
+             data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 120 &&
+             data.semester is string && data.semester.size() >= 2 && data.semester.size() <= 60 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 100 &&
+             data.creditUnits is int && data.creditUnits >= 1 && data.creditUnits <= 12 &&
+             data.caWeight is int && data.caWeight >= 0 && data.caWeight <= 100 &&
+             data.examWeight is int && data.examWeight >= 0 && data.examWeight <= 100 &&
+             (data.caWeight + data.examWeight == 100) &&
+             data.status in ['DRAFT', 'COMPILED', 'PUBLISHED'] &&
+             data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 5000 &&
+             data.publishedCount is int && data.publishedCount >= 0 && data.publishedCount <= 5000 &&
+             data.averageScore is number && data.averageScore >= 0 && data.averageScore <= 100 &&
+             data.passRate is number && data.passRate >= 0 && data.passRate <= 100 &&
+             (!('compiledAt' in data) || isValidTimestamp(data.compiledAt)) &&
+             (!('publishedAt' in data) || isValidTimestamp(data.publishedAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLectureSession(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.courseId) &&
+             data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 20 &&
+             data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 120 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 140 &&
+             data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 80 &&
+             data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7 &&
+             data.startTimeMinutes is int && data.startTimeMinutes >= 0 && data.startTimeMinutes <= 1425 &&
+             data.durationMinutes is int && data.durationMinutes >= 15 && data.durationMinutes <= 360 &&
+             data.lectureType in ['LECTURE', 'LAB', 'TUTORIAL', 'EXAM'] &&
+             data.sessionStatus in ['UPCOMING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudentGrade(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.courseId) &&
+             data.matricNumber is string && data.matricNumber.size() >= 2 && data.matricNumber.size() <= 30 &&
+             data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+             data.caScore is number && data.caScore >= 0 && data.caScore <= 100 &&
+             data.examScore is number && data.examScore >= 0 && data.examScore <= 100 &&
+             data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100 &&
+             data.letterGrade in ['A', 'B', 'C', 'D', 'E', 'F'] &&
+             data.gradePoint is number && data.gradePoint >= 0 && data.gradePoint <= 5 &&
+             data.gradeStatus in ['DRAFT', 'COMPILED', 'PUBLISHED'] &&
+             data.remark is string && data.remark.size() >= 1 && data.remark.size() <= 40 &&
+             (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGradePublication(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.courseId) &&
+             data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 20 &&
+             data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 120 &&
+             data.semester is string && data.semester.size() >= 2 && data.semester.size() <= 60 &&
+             data.publicationRef is string && data.publicationRef.size() >= 4 && data.publicationRef.size() <= 40 &&
+             data.studentCount is int && data.studentCount >= 1 && data.studentCount <= 5000 &&
+             data.averageScore is number && data.averageScore >= 0 && data.averageScore <= 100 &&
+             data.passRate is number && data.passRate >= 0 && data.passRate <= 100 &&
+             data.lecturerName is string && data.lecturerName.size() >= 1 && data.lecturerName.size() <= 100 &&
+             isValidTimestamp(data.publishedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'title', 'department', 'institution', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'title', 'department', 'institution', 'email', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLecturerProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLecturerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'title', 'department', 'institution', 'email', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /courses/{courseId} {
+        allow get: if isOwner(userId) && isValidId(courseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'courseCode', 'courseTitle', 'semester', 'department',
+                           'creditUnits', 'caWeight', 'examWeight', 'status',
+                           'studentCount', 'publishedCount', 'averageScore', 'passRate',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'courseCode', 'courseTitle', 'semester', 'department',
+                           'creditUnits', 'caWeight', 'examWeight', 'status',
+                           'studentCount', 'publishedCount', 'averageScore', 'passRate',
+                           'compiledAt', 'publishedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCourse(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         isValidCourse(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'courseCode', 'courseTitle', 'semester', 'department',
+                             'creditUnits', 'caWeight', 'examWeight', 'updatedAt'
+                           ]) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'studentCount', 'publishedCount', 'averageScore', 'passRate',
+                             'compiledAt', 'publishedAt', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(courseId);
+      }
+
+      match /lectures/{lectureId} {
+        allow get: if isOwner(userId) && isValidId(lectureId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(lectureId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'courseId', 'courseCode', 'courseTitle', 'topic', 'venue',
+                           'dayOfWeek', 'startTimeMinutes', 'durationMinutes',
+                           'lectureType', 'sessionStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'courseId', 'courseCode', 'courseTitle', 'topic', 'venue',
+                           'dayOfWeek', 'startTimeMinutes', 'durationMinutes',
+                           'lectureType', 'sessionStatus', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLectureSession(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(lectureId) &&
+                         isValidLectureSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().courseId == existing().courseId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['sessionStatus', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'courseCode', 'courseTitle', 'topic', 'venue',
+                             'dayOfWeek', 'startTimeMinutes', 'durationMinutes',
+                             'lectureType', 'sessionStatus', 'notes', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(lectureId);
+      }
+
+      match /grades/{gradeId} {
+        allow get: if isOwner(userId) && isValidId(gradeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(gradeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'courseId', 'matricNumber', 'studentName',
+                           'caScore', 'examScore', 'totalScore', 'letterGrade',
+                           'gradePoint', 'gradeStatus', 'remark', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'courseId', 'matricNumber', 'studentName',
+                           'caScore', 'examScore', 'totalScore', 'letterGrade',
+                           'gradePoint', 'gradeStatus', 'remark', 'feedback', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudentGrade(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(gradeId) &&
+                         isValidStudentGrade(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().courseId == existing().courseId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'matricNumber', 'studentName', 'caScore', 'examScore',
+                             'totalScore', 'letterGrade', 'gradePoint', 'gradeStatus',
+                             'remark', 'feedback', 'updatedAt'
+                           ]) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'totalScore', 'letterGrade', 'gradePoint', 'gradeStatus', 'remark', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(gradeId);
+      }
+
+      match /publications/{publicationId} {
+        allow get: if isOwner(userId) && isValidId(publicationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(publicationId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'courseId', 'courseCode', 'courseTitle', 'semester',
+                           'publicationRef', 'studentCount', 'averageScore', 'passRate',
+                           'lecturerName', 'publishedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'courseId', 'courseCode', 'courseTitle', 'semester',
+                           'publicationRef', 'studentCount', 'averageScore', 'passRate',
+                           'lecturerName', 'publishedAt'
+                         ]) &&
+                         isValidGradePublication(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId));
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

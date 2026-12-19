@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "LecturerProfile": {
+      "title": "LecturerProfile",
+      "description": "University lecturer profile and academic metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the lecturer" },
+        "displayName": { "type": "string", "description": "Lecturer full name" },
+        "title": { "type": "string", "description": "Academic title such as Dr., Prof., Mr., Ms." },
+        "department": { "type": "string", "description": "Academic department" },
+        "institution": { "type": "string", "description": "University or institution name" },
+        "email": { "type": "string", "description": "Lecturer institutional email" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "title", "department", "institution", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "University course taught by the lecturer with grading weights and publication summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "semester": { "type": "string" },
+        "department": { "type": "string" },
+        "creditUnits": { "type": "integer" },
+        "caWeight": { "type": "integer" },
+        "examWeight": { "type": "integer" },
+        "status": { "type": "string", "enum": ["DRAFT", "COMPILED", "PUBLISHED"] },
+        "studentCount": { "type": "integer" },
+        "publishedCount": { "type": "integer" },
+        "averageScore": { "type": "number" },
+        "passRate": { "type": "number" },
+        "compiledAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "courseCode", "courseTitle", "semester", "department",
+        "creditUnits", "caWeight", "examWeight", "status",
+        "studentCount", "publishedCount", "averageScore", "passRate",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LectureSession": {
+      "title": "LectureSession",
+      "description": "Scheduled weekly lecture, lab, tutorial, or exam session for a course.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "topic": { "type": "string" },
+        "venue": { "type": "string" },
+        "dayOfWeek": { "type": "integer" },
+        "startTimeMinutes": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "lectureType": { "type": "string", "enum": ["LECTURE", "LAB", "TUTORIAL", "EXAM"] },
+        "sessionStatus": { "type": "string", "enum": ["UPCOMING", "IN_PROGRESS", "COMPLETED", "CANCELLED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "courseId", "courseCode", "courseTitle", "topic", "venue",
+        "dayOfWeek", "startTimeMinutes", "durationMinutes",
+        "lectureType", "sessionStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "StudentGrade": {
+      "title": "StudentGrade",
+      "description": "Student assessment and exam score record for a course.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "matricNumber": { "type": "string" },
+        "studentName": { "type": "string" },
+        "caScore": { "type": "number" },
+        "examScore": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "letterGrade": { "type": "string", "enum": ["A", "B", "C", "D", "E", "F"] },
+        "gradePoint": { "type": "number" },
+        "gradeStatus": { "type": "string", "enum": ["DRAFT", "COMPILED", "PUBLISHED"] },
+        "remark": { "type": "string" },
+        "feedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "courseId", "matricNumber", "studentName",
+        "caScore", "examScore", "totalScore", "letterGrade",
+        "gradePoint", "gradeStatus", "remark", "createdAt", "updatedAt"
+      ]
+    },
+    "GradePublication": {
+      "title": "GradePublication",
+      "description": "Immutable official grade broadsheet publication record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "semester": { "type": "string" },
+        "publicationRef": { "type": "string" },
+        "studentCount": { "type": "integer" },
+        "averageScore": { "type": "number" },
+        "passRate": { "type": "number" },
+        "lecturerName": { "type": "string" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "courseId", "courseCode", "courseTitle", "semester",
+        "publicationRef", "studentCount", "averageScore", "passRate",
+        "lecturerName", "publishedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/LecturerProfile" },
+      "description": "Lecturer profile document scoped by Firebase UID"
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Courses managed by the lecturer"
+    },
+    "/users/{userId}/lectures/{lectureId}": {
+      "schema": { "$ref": "#/entities/LectureSession" },
+      "description": "Scheduled lecture sessions for the lecturer"
+    },
+    "/users/{userId}/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/StudentGrade" },
+      "description": "Student grade records owned by the lecturer"
+    },
+    "/users/{userId}/publications/{publicationId}": {
+      "schema": { "$ref": "#/entities/GradePublication" },
+      "description": "Official grade publication audit logs"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Lectra</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="welcome_title">Lectra</string>
+    <string name="welcome_subtitle">University Lecturer Command Center</string>
+    <string name="welcome_description">Streamline weekly lecture schedules and input, compile, and publish official student grades in minutes.</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_schedule">Schedule</string>
+    <string name="nav_grades">Grades</string>
+    <string name="nav_profile">Profile</string>
+    <string name="action_add_course">New Course</string>
+    <string name="action_add_lecture">Schedule Lecture</string>
+    <string name="action_add_grade">Input Grade</string>
+    <string name="action_bulk_import">Bulk CSV</string>
+    <string name="action_compile_grades">Compile Results</string>
+    <string name="action_publish_grades">Publish Grades</string>
+    <string name="action_share_broadsheet">Share CSV</string>
+    <string name="action_sign_out">Sign Out</string>
+</resources>

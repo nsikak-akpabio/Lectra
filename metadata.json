@@ -1,0 +1,6 @@
+{
+  "name": "Lectra",
+  "description": "Productivity app for university lecturers to manage lecture schedules and input, compile, and publish student grades.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
